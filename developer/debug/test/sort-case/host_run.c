@@ -190,6 +190,9 @@ static const struct trial tests[] = {
     {"empty-leading", "\nb\na\n", 0, NULL, "\na\nb\n"},
     {"empty-middle", "b\n\na\n", 0, NULL, "\na\nb\n"},
     {"empty-only", "\n", 0, NULL, "\n"},
+    {"column-tab", "xxab\t\nxxab\n", 0, "3", "xxab\nxxab\t\n"},
+    {"column-past", "xxabcd\nxxab", 0, "3", "xxab\nxxabcd\n"},
+    {"case-span", "xxabcd\nxxab\n", 1, "3", "xxab\nxxabcd\n"},
 };
 
 int main(void)

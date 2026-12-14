@@ -87,6 +87,10 @@ int compare(struct sorted_data * sd1,
             BOOL case_on)
 {
   ULONG len = MIN(sd1->len, sd2->len);
+  /* Both lines extend past the column. Compare only the bytes
+     that exist in the shorter line; a longer count reads the
+     newline or the following line. */
+  ULONG span = (len > col) ? len - col : 0;
  
   /* FIXME:  It seems like StrnCmp of locale does not work. */
 #if 1
@@ -99,7 +103,7 @@ int compare(struct sorted_data * sd1,
        StrnCmp was always given the first column character. */
     ULONG i = col;
     
-    while (i < len)
+    while (i < col + span)
     {
       BOOL a,b;
       a = IsUpper(locale,(ULONG)*(sd1->data+i));
@@ -123,22 +127,21 @@ int compare(struct sorted_data * sd1,
       i++;
     }
   }
-  else
+  else if (span != 0)
   {
-
     retval=StrnCmp(locale,
                    sd1->data+col,
                    sd2->data+col,
-                   len,
-                   SC_COLLATE2);  
+                   (LONG)span,
+                   SC_COLLATE2);
+  }
 
-    if (0 == retval)
-    {
-      if (sd1->len < sd2->len)
-        retval = -100;
-      else
-        retval = +100;
-    }
+  if (0 == retval)
+  {
+    if (sd1->len < sd2->len)
+      retval = -100;
+    else
+      retval = +100;
   }
   
   return retval;
