@@ -218,10 +218,18 @@ int doDelete(struct AnchorPath *ap, STRPTR *files, BOOL all, BOOL quiet,
 
     for (i = 0; files[i] != NULL; i++)
     {
-	/* Index for last character in the current file name (pattern name) */
-	int lastIndex = strlen(files[i]) - 1;
+	/* An empty argument is not a pattern. Do not hand it to MatchFirst:
+	   that call can select the current directory and the name is then
+	   deleted. Other names in the list are still processed. */
+	int lastIndex;
 
-	if (files[i][lastIndex] == ':')
+	if (files[i][0] == '\0')
+	    continue;
+
+	/* Index for last character in the current file name (pattern name). */
+	lastIndex = (int)strlen(files[i]) - 1;
+
+	if (lastIndex >= 0 && files[i][lastIndex] == ':')
 	{
 	    struct DosList *dl = LockDosList(LDF_ALL | LDF_READ);
 	    
