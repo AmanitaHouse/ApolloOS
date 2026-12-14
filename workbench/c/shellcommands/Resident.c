@@ -259,6 +259,11 @@ AROS_SHA(BOOL, ,SYSTEM,/S,FALSE))
 	if (IoErr())
 	{
 	    PrintFault(IoErr(), "Resident");
+	    while ((n = (struct SegNode *)RemHead((struct List *)&l)))
+	    {
+		FreeVec((APTR)n->data[0]);
+		FreeVec(n);
+	    }
 	    return RETURN_FAIL;
         }
 
