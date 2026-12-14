@@ -204,12 +204,14 @@ int main(void)
 		}
 		else
 		{
-		    /* Copy the search string and convert it to uppercase */
+		    /* Copy the search string. CASE compares those bytes
+		       literally, so only the case-insensitive path folds
+		       the pattern to uppercase. */
 		    
 		    text = pattern;
 		    
 		    for(p = (TEXT *)args[ARG_SEARCH]; (ch = *p) != '\0'; p++)
-			*(text++) = ConvToUpper(locale, ch);
+			*(text++) = args[ARG_CASE] ? ch : ConvToUpper(locale, ch);
 		    
 		    *text = '\0';
 		    
