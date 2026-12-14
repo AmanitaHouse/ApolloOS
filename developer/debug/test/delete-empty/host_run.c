@@ -11,10 +11,13 @@ int Delete_main(void);
 
 struct trial {
     const char *name;
-    const char *filename;
+    const char *files[4];
     int device;
+    int present;
     int expect_rc;
     const char *expect_text;
+    const char *expect_matches;
+    const char *expect_deletes;
 };
 
 static struct trial current;
@@ -22,7 +25,9 @@ static char captured[4096];
 static size_t captured_len;
 static long ioerr;
 static struct RDArgs rdargs;
-static char *name_block;
+static int matched;
+static char matches[256];
+static char deletes[256];
 
 void *AllocVec(unsigned long size, unsigned long flags)
 {
@@ -38,13 +43,10 @@ void FreeVec(void *block)
 
 struct RDArgs *ReadArgs(const char *template, IPTR *args, void *rdargs_in)
 {
-    static const char *list[2];
     (void)template;
     (void)rdargs_in;
     memset(args, 0, 5 * sizeof(IPTR));
-    list[0] = name_block;
-    list[1] = NULL;
-    args[0] = (IPTR)list;
+    args[0] = (IPTR)current.files;
     return &rdargs;
 }
 
@@ -86,10 +88,33 @@ LONG Printf(const char *fmt, ...)
     return (LONG)strlen(buf);
 }
 
+static void note(char *dest, const char *text)
+{
+    size_t used = strlen(dest);
+    size_t add = strlen(text);
+    if (used && used + 1 < sizeof matches)
+        dest[used++] = ' ';
+    if (used + add >= sizeof matches)
+        add = sizeof matches - used - 1;
+    memcpy(dest + used, text, add);
+    dest[used + add] = 0;
+}
+
 LONG MatchFirst(const char *pat, struct AnchorPath *anchor)
 {
-    (void)pat;
-    (void)anchor;
+    note(matches, pat[0] != '\0' ? pat : "<empty>");
+    matched = 0;
+    /* An empty pattern is not a named file. A match here stands in for the
+       current directory, which is what the call is able to select. */
+    if (pat[0] == '\0' || current.present) {
+        snprintf(anchor->ap_Buf, sizeof anchor->ap_Buf, "%s",
+                 pat[0] == '\0' ? "CURRENT" : pat);
+        anchor->ap_Info.fib_DirEntryType = -1;
+        anchor->ap_Info.fib_Protection = 0;
+        anchor->ap_Flags = 0;
+        matched = 1;
+        return 0;
+    }
     ioerr = ERROR_OBJECT_NOT_FOUND;
     return ERROR_OBJECT_NOT_FOUND;
 }
@@ -97,6 +122,7 @@ LONG MatchFirst(const char *pat, struct AnchorPath *anchor)
 LONG MatchNext(struct AnchorPath *anchor)
 {
     (void)anchor;
+    matched = 0;
     return ERROR_NO_MORE_ENTRIES;
 }
 
@@ -164,7 +190,7 @@ unsigned long CheckSignal(unsigned long mask)
 
 LONG DeleteFile(const char *name)
 {
-    (void)name;
+    note(deletes, name);
     return 1;
 }
 
@@ -181,9 +207,11 @@ LONG IoErr(void)
 }
 
 static const struct trial tests[] = {
-    {"empty-name", "", 0, RETURN_WARN, "No file to delete"},
-    {"device-name", "RAM:", 1, RETURN_FAIL, "cannot be deleted"},
-    {"plain-name", "notes", 0, RETURN_WARN, "No file to delete"},
+    {"empty-name", {"", NULL}, 0, 0, RETURN_WARN, "No file to delete", "", ""},
+    {"device-name", {"RAM:", NULL}, 1, 0, RETURN_FAIL, "cannot be deleted", "", ""},
+    {"plain-name", {"notes", NULL}, 0, 0, RETURN_WARN, "No file to delete", "notes", ""},
+    {"two-files", {"keep", "also", NULL}, 0, 1, RETURN_OK, "Deleted", "keep also", "keep also"},
+    {"empty-between", {"keep", "", "also", NULL}, 0, 1, RETURN_OK, "Deleted", "keep also", "keep also"},
 };
 
 int main(void)
@@ -195,21 +223,23 @@ int main(void)
     printf("native-apolloos-runtime=not-executed\n");
     for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
         int rc;
-        size_t n = strlen(tests[i].filename);
 
         current = tests[i];
         captured_len = 0;
         captured[0] = 0;
+        matches[0] = 0;
+        deletes[0] = 0;
+        matched = 0;
         ioerr = 0;
-        name_block = calloc(1, n + 1);
-        memcpy(name_block, tests[i].filename, n);
         printf("run %s\n", tests[i].name);
         fflush(stdout);
         rc = Delete_main();
-        free(name_block);
-        if (rc != tests[i].expect_rc || strstr(captured, tests[i].expect_text) == NULL) {
-            printf("FAIL %s rc=%d expect=%d output=%s\n",
-                   tests[i].name, rc, tests[i].expect_rc, captured);
+        if (rc != tests[i].expect_rc
+            || strstr(captured, tests[i].expect_text) == NULL
+            || strcmp(matches, tests[i].expect_matches) != 0
+            || strcmp(deletes, tests[i].expect_deletes) != 0) {
+            printf("FAIL %s rc=%d expect=%d matches=[%s] deletes=[%s] output=%s\n",
+                   tests[i].name, rc, tests[i].expect_rc, matches, deletes, captured);
             failed++;
         } else {
             printf("PASS %s rc=%d\n", tests[i].name, rc);
