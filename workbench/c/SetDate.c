@@ -135,6 +135,7 @@ int main(void)
     if(timeError)
     {
         PutStr("SetDate: Illegal DATE or TIME string\n");
+        FreeArgs(rda);
         return RETURN_FAIL;
     }
 
@@ -164,7 +165,12 @@ int main(void)
             {
             	aPath->ap_Flags |= APF_DODIR;
             }
-            SetFileDate(aPath->ap_Info.fib_FileName, &dt.dat_Stamp);
+            if (!SetFileDate(aPath->ap_Info.fib_FileName, &dt.dat_Stamp))
+            {
+                PrintFault(IoErr(), aPath->ap_Info.fib_FileName);
+                if (retval == RETURN_OK)
+                    retval = RETURN_WARN;
+            }
 
             error = MatchNext(aPath);
         }
@@ -179,6 +185,8 @@ int main(void)
     }
     else
     {
+        FreeArgs(rda);
+        error = ERROR_NO_FREE_STORE;
         retval = RETURN_FAIL;
     }
     
