@@ -317,8 +317,14 @@ int main(void)
 			
 			if(args[ARG_FILE])
 			{
-			    found = MatchPatternNoCase(pattern,
-				(TEXT *)&(anchor->ap_Info.fib_FileName));
+			    /* CASE keeps the compiled tokens as written.
+			       MatchPatternNoCase folds the filename, not those tokens. */
+			    if (args[ARG_CASE])
+				found = MatchPattern(pattern,
+				    (TEXT *)&(anchor->ap_Info.fib_FileName));
+			    else
+				found = MatchPatternNoCase(pattern,
+				    (TEXT *)&(anchor->ap_Info.fib_FileName));
 			}
 			else
 			{

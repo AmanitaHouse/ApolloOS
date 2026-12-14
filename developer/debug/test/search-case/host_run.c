@@ -32,6 +32,8 @@ struct trial {
     const char *needle;
     int sensitive;
     int expect_match;
+    int file_mode;
+    const char *filename;
 };
 
 static struct trial current;
@@ -39,7 +41,7 @@ static char captured[65536];
 static size_t captured_len;
 static long ioerr;
 static long file_pos;
-static int pattern_called;
+extern int pattern_called;
 static struct Locale host_locale;
 static struct RDArgs host_rdargs;
 
@@ -107,6 +109,7 @@ struct RDArgs *ReadArgs(const STRPTR template, IPTR *args, void *rdargs)
     args[ARG_FROM] = (IPTR)from_list;
     args[ARG_SEARCH] = (IPTR)current.needle;
     args[ARG_CASE] = current.sensitive ? 1 : 0;
+    args[ARG_FILE] = current.file_mode ? 1 : 0;
     return &host_rdargs;
 }
 
@@ -121,7 +124,8 @@ LONG MatchFirst(const TEXT *pat, struct AnchorPath *anchor)
     memset(&anchor->ap_Info, 0, sizeof anchor->ap_Info);
     anchor->ap_Info.fib_DirEntryType = -3;
     anchor->ap_Info.fib_Size = (LONG)strlen(current.hay);
-    memcpy(anchor->ap_Info.fib_FileName, "hay.txt", 8);
+    snprintf(anchor->ap_Info.fib_FileName, sizeof anchor->ap_Info.fib_FileName,
+             "%s", current.filename ? current.filename : "hay.txt");
     anchor->ap_Chain.an_Lock = (BPTR)1;
     anchor->ap_Current = &anchor->ap_Chain;
     anchor->ap_Flags = 0;
@@ -262,46 +266,35 @@ LONG AddPart(TEXT *dirname, const TEXT *filename, unsigned long size)
     return 1;
 }
 
-LONG ParsePattern(const TEXT *source, TEXT *dest, LONG length)
-{
-    (void)source;
-    (void)dest;
-    (void)length;
-    pattern_called = 1;
-    return -1;
-}
-
-LONG ParsePatternNoCase(const TEXT *source, TEXT *dest, LONG length)
-{
-    return ParsePattern(source, dest, length);
-}
-
-LONG MatchPattern(const TEXT *pat, const TEXT *str)
-{
-    (void)pat;
-    (void)str;
-    pattern_called = 1;
-    return 0;
-}
-
-LONG MatchPatternNoCase(const TEXT *pat, const TEXT *str)
-{
-    return MatchPattern(pat, str);
-}
-
 static const struct trial tests[] = {
-    {"case-same-lower", "needle\n", "needle", 1, 1},
-    {"case-upper-hay", "NEEDLE\n", "needle", 1, 0},
-    {"case-mixed-literal", "Needle\n", "Needle", 1, 1},
-    {"case-upper-both", "NEEDLE\n", "NEEDLE", 1, 1},
-    {"case-unterminated", "needle", "needle", 1, 1},
-    {"case-embedded", "xx needle yy\n", "needle", 1, 1},
-    {"case-kmp", "banana\n", "ana", 1, 1},
-    {"case-miss", "other\n", "needle", 1, 0},
-    {"nocase-mixed", "Needle\n", "needle", 0, 1},
-    {"nocase-upper", "NEEDLE\n", "needle", 0, 1},
-    {"nocase-lower", "needle\n", "needle", 0, 1},
-    {"nocase-miss", "other\n", "needle", 0, 0},
+    {"case-same-lower", "needle\n", "needle", 1, 1, 0, NULL},
+    {"case-upper-hay", "NEEDLE\n", "needle", 1, 0, 0, NULL},
+    {"case-mixed-literal", "Needle\n", "Needle", 1, 1, 0, NULL},
+    {"case-upper-both", "NEEDLE\n", "NEEDLE", 1, 1, 0, NULL},
+    {"case-unterminated", "needle", "needle", 1, 1, 0, NULL},
+    {"case-embedded", "xx needle yy\n", "needle", 1, 1, 0, NULL},
+    {"case-kmp", "banana\n", "ana", 1, 1, 0, NULL},
+    {"case-miss", "other\n", "needle", 1, 0, 0, NULL},
+    {"nocase-mixed", "Needle\n", "needle", 0, 1, 0, NULL},
+    {"nocase-upper", "NEEDLE\n", "needle", 0, 1, 0, NULL},
+    {"nocase-lower", "needle\n", "needle", 0, 1, 0, NULL},
+    {"nocase-miss", "other\n", "needle", 0, 0, 0, NULL},
+    {"file-case-folded", "", "Needle", 1, 0, 1, "needle"},
+    {"file-case-same", "", "Needle", 1, 1, 1, "Needle"},
+    {"file-case-lower", "", "needle", 1, 1, 1, "needle"},
+    {"file-nocase", "", "needle", 0, 1, 1, "Needle"},
+    {"file-case-miss", "", "other", 1, 0, 1, "needle"},
+    {"file-wild-question", "", "N????e", 1, 1, 1, "Needle"},
+    {"file-wild-question-cross", "", "N????e", 1, 0, 1, "needle"},
+    {"file-wild-question-nocase", "", "n????e", 0, 1, 1, "NEEDLE"},
+    {"file-wild-hash", "", "#?e", 1, 1, 1, "Needle"},
+    {"file-wild-hash-cross", "", "#?e", 1, 0, 1, "NEEDLE"},
+    {"file-hash-prefix", "", "A#?", 1, 1, 1, "Apple"},
+    {"file-hash-prefix-cross", "", "A#?", 1, 0, 1, "apple"},
+    {"file-class", "", "[Nn]eedle", 1, 1, 1, "needle"},
+    {"file-class-cross", "", "[Nn]eedle", 1, 0, 1, "NEEDLE"},
+    {"file-star-literal", "", "*", 1, 0, 1, "star"},
+    {"file-star-same", "", "*", 1, 1, 1, "*"},
 };
 
 int main(void)
@@ -310,6 +303,7 @@ int main(void)
     size_t i;
 
     printf("validation=host-source\n");
+    printf("pattern-matcher=rom/dos/patternmatching.c\n");
     printf("native-apolloos-runtime=not-executed\n");
     for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
         int rc;
@@ -322,11 +316,12 @@ int main(void)
         pattern_called = 0;
         rc = Search_main();
         matched = (rc == RETURN_OK);
-        if (pattern_called || (rc != RETURN_OK && rc != RETURN_WARN) ||
+        if ((!current.file_mode && pattern_called) ||
+            (rc != RETURN_OK && rc != RETURN_WARN) ||
             matched != tests[i].expect_match) {
-            printf("FAIL %s sensitive=%d expect=%d rc=%d matched=%d output=%s\n",
-                   tests[i].name, tests[i].sensitive, tests[i].expect_match,
-                   rc, matched, captured);
+            printf("FAIL %s sensitive=%d file=%d expect=%d rc=%d matched=%d output=%s\n",
+                   tests[i].name, tests[i].sensitive, tests[i].file_mode,
+                   tests[i].expect_match, rc, matched, captured);
             failed++;
         } else {
             printf("PASS %s sensitive=%d matched=%d\n",
