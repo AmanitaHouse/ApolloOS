@@ -150,11 +150,11 @@ int main(void)
 	        }
 	        else if (args[ARG_OFF])
 	        {
-	            error = unlockDevice(dp, Hash((CONST_STRPTR)args[ARG_PASSKEY])) ? IoErr() : 0;
+	            error = unlockDevice(dp, Hash((CONST_STRPTR)args[ARG_PASSKEY])) ? 0 : IoErr();
 	        }
 	        else
 	        {
-                    error = lockDevice(dp, Hash((CONST_STRPTR)args[ARG_PASSKEY])) ? IoErr() : 0;
+                    error = lockDevice(dp, Hash((CONST_STRPTR)args[ARG_PASSKEY])) ? 0 : IoErr();
 	        }
 	    }
 
