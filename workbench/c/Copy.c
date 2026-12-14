@@ -924,12 +924,16 @@ __startup static AROS_PROCH(Start, argstr, argsize, SysBase)
                     }
                     else /* COPYMODE_DELETE */
                     {
+                        cd->RetVal2 = RETURN_OK;
+
                         while (*args.from)
                         {
-                            KillFile(*(args.from++), cd->Flags & COPYFLAG_FORCEDELETE, cd);
+                            if (!KillFile(*(args.from++), cd->Flags & COPYFLAG_FORCEDELETE, cd))
+                            {
+                                cd->IoErr = IoErr();
+                                cd->RetVal2 = RETURN_WARN;
+                            }
                         }
-
-                        cd->RetVal2 = RETURN_OK;
                     }
                 }
                 else
