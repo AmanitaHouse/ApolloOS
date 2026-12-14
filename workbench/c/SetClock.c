@@ -85,6 +85,7 @@ int main(int argc, char **av)
     struct Library *BattClockBase = NULL;
     struct Device *TimerBase = NULL;
     ULONG time, error = 0;
+    int reported = 0;
     struct timerequest *tr;
     struct MsgPort *mp;
     struct timeval t;
@@ -151,6 +152,8 @@ int main(int argc, char **av)
 				if(tr->tr_node.io_Error != 0)
 				{
 				    FPuts(Output(), "Error: Could not set system time!\n");
+				    reported = 1;
+				    error = 1;
 				}
 			    }
 			    else if(args[1])
@@ -206,7 +209,8 @@ int main(int argc, char **av)
 
     if(error != 0)
     {
-	PrintFault(error, "SetClock");
+	if (!reported)
+	    PrintFault(error, "SetClock");
 	return RETURN_FAIL;
     }
     SetIoErr(0);
