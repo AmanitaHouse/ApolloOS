@@ -2068,7 +2068,9 @@ static
 int makeverstring(CONST_STRPTR name)
 {
     int error; // = RETURN_OK;
-    BOOL volume = name[strlen(name) - 1] == ':';
+    /* An empty name has no final character to compare. */
+    ULONG namelen = strlen(name);
+    BOOL volume = namelen != 0 && name[namelen - 1] == ':';
     CONST_STRPTR filepart = FilePart(name);
 
     error = -1;
