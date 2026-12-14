@@ -1770,9 +1770,15 @@ void DoWork(STRPTR name, struct CopyData *cd)
         else
             cd->IoErr = IoErr();
 
-        if (!res && !(cd->Flags & COPYFLAG_QUIET))
+        if (!res)
         {
-            PrintNotDone(name, txt, cd->Deep, cd->Fib.fib_DirEntryType > 0, cd);
+            /* The caller marked this attempt successful before DoWork ran.
+               A failed open or copy must not keep that success. */
+            cd->RetVal = RETURN_WARN;
+            if (!(cd->Flags & COPYFLAG_QUIET))
+            {
+                PrintNotDone(name, txt, cd->Deep, cd->Fib.fib_DirEntryType > 0, cd);
+            }
         }
         else
         {
