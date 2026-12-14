@@ -94,19 +94,22 @@ int compare(struct sorted_data * sd1,
   
   if (case_on)
   {
-    int i = col;
+    /* Walk one character at a time from the selected column.
+       The previous index was col+i with i starting at col, and
+       StrnCmp was always given the first column character. */
+    ULONG i = col;
     
     while (i < len)
     {
       BOOL a,b;
-      a = IsUpper(locale,(ULONG)*(sd1->data+col+i));
-      b = IsUpper(locale,(ULONG)*(sd2->data+col+i));
+      a = IsUpper(locale,(ULONG)*(sd1->data+i));
+      b = IsUpper(locale,(ULONG)*(sd2->data+i));
       
       if (a == b)
       {
         if (0 != (retval = StrnCmp(locale,
-                           sd1->data+col,
-                           sd2->data+col,
+                           sd1->data+i,
+                           sd2->data+i,
                            1,
                            SC_COLLATE2)))
           break;
