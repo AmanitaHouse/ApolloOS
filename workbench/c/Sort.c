@@ -288,7 +288,10 @@ LONG write_data(struct sorted_data * start, BPTR file_out)
     if (write)
     {
       count = Write(file_out, start->data, start->len);
-      if (count != -1 && start->data[start->len-1] != 0x0a)
+      /* A blank line has length zero. len-1 would read the byte
+         before that line. */
+      if (count != -1 &&
+          (start->len == 0 || start->data[start->len - 1] != 0x0a))
         count = Write(file_out, "\n", 1);
       if (count == -1)
       {

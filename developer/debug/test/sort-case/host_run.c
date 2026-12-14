@@ -187,6 +187,9 @@ static const struct trial tests[] = {
     {"case-letter", "b\nB\n", 1, NULL, "B\nb\n"},
     {"nocase-order", "b\na\n", 0, NULL, "a\nb\n"},
     {"unterminated-final", "b\na", 0, NULL, "a\nb\n"},
+    {"empty-leading", "\nb\na\n", 0, NULL, "\na\nb\n"},
+    {"empty-middle", "b\n\na\n", 0, NULL, "\na\nb\n"},
+    {"empty-only", "\n", 0, NULL, "\n"},
 };
 
 int main(void)
