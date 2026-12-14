@@ -508,6 +508,7 @@ STRPTR errstr=NULL;
 											error = ERROR_UNKNOWN;
 											errstr = "Read Error";
 										}
+										CloseDevice((struct IORequest *)&volume->iotd->iotd_Req);
 									}
 									else
 									{
@@ -521,6 +522,8 @@ STRPTR errstr=NULL;
 							}
 							else
 								error = ERROR_NO_FREE_STORE;
+							if (volume->iotd)
+								DeleteIORequest((struct IORequest *)volume->iotd);
 							DeleteMsgPort(volume->mp);
 							}
 						else
@@ -592,6 +595,7 @@ int main(void) {
 IPTR myargs[5]={0,0,0,0,0};
 struct RDArgs *rdargs;
 struct Volume *volume;
+int rc = RETURN_OK;
 
 	rdargs = ReadArgs("DRIVE/A,NOBOOT/S,CHECK/S,FFS/S,MBR/S",myargs,NULL);
 	if (rdargs)
@@ -607,10 +611,15 @@ struct Volume *volume;
 				installStageFiles(volume, myargs[4], volume->fssm->fssm_Unit);
 			uninitVolume(volume);
 		}
+		else
+			rc = RETURN_FAIL;
 		FreeArgs(rdargs);
 	}
 	else
+	{
 		PrintFault(IoErr(), NULL);
-	return 0;
+		rc = RETURN_FAIL;
+	}
+	return rc;
 }
 
