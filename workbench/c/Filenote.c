@@ -221,8 +221,11 @@ int Do_Filenote(struct AnchorPath *a,
                 {
                     if (All == NOT_SET)
                     {
-                        Return_Value = SafeSetFileComment(a, Comment);
-                        if ((Quiet == NOT_SET) && (Return_Value == RETURN_OK))
+                        int note = SafeSetFileComment(a, Comment);
+
+                        if (note > Return_Value)
+                            Return_Value = note;
+                        if ((Quiet == NOT_SET) && (note == RETURN_OK))
                         {
                             PrintFileName(a, TabValue);
                         }
@@ -240,11 +243,15 @@ int Do_Filenote(struct AnchorPath *a,
                             {
                                 a->ap_Flags |= APF_DODIR;
 
-                                Return_Value = SafeSetFileComment(a, Comment);
-
-                                if ((Quiet == NOT_SET) && (Return_Value == RETURN_OK))
                                 {
-                                    PrintFileName(a, TabValue);
+                                    int note = SafeSetFileComment(a, Comment);
+
+                                    if (note > Return_Value)
+                                        Return_Value = note;
+                                    if ((Quiet == NOT_SET) && (note == RETURN_OK))
+                                    {
+                                        PrintFileName(a, TabValue);
+                                    }
                                 }
                                 TabValue++;
                             }
@@ -258,9 +265,11 @@ int Do_Filenote(struct AnchorPath *a,
                         }
                         else
                         {
-                            Return_Value = SafeSetFileComment(a, Comment);
+                            int note = SafeSetFileComment(a, Comment);
 
-                            if ((Quiet == NOT_SET) && (Return_Value == RETURN_OK))
+                            if (note > Return_Value)
+                                Return_Value = note;
+                            if ((Quiet == NOT_SET) && (note == RETURN_OK))
                             {
                                 PrintFileName(a, TabValue);
                             }
