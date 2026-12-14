@@ -199,7 +199,10 @@ main(void)
 		error = IoErr();
 	}
 
-	if (error != 0 && error != -1)
+	if (error == -1)
+		return RETURN_WARN;
+
+	if (error != 0)
 	{
 		PrintFault(error, "Break");
 		return RETURN_FAIL;
