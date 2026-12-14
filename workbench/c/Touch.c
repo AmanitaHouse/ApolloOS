@@ -66,9 +66,11 @@ int main(void)
         if (SetFileDate((CONST_STRPTR)args[0], DateStamp(&ds))) {
             FreeArgs(rda);
             return RETURN_OK;
-        } else {
-            /* Attempt to create the file, if needed */
-            BPTR fh = Open((STRPTR)args[0], MODE_NEWFILE);
+        } else if (IoErr() == ERROR_OBJECT_NOT_FOUND) {
+            /* The file was absent. MODE_READWRITE creates it if it is
+               still absent and leaves an existing file intact, so a file
+               created after SetFileDate is not replaced. */
+            BPTR fh = Open((STRPTR)args[0], MODE_READWRITE);
             if (fh) {
                 Close(fh);
                 FreeArgs(rda);
