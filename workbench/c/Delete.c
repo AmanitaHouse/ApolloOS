@@ -218,10 +218,11 @@ int doDelete(struct AnchorPath *ap, STRPTR *files, BOOL all, BOOL quiet,
 
     for (i = 0; files[i] != NULL; i++)
     {
-	/* Index for last character in the current file name (pattern name) */
-	int lastIndex = strlen(files[i]) - 1;
+	/* Index for last character in the current file name (pattern name).
+	   An empty name has no last character. */
+	int lastIndex = (int)strlen(files[i]) - 1;
 
-	if (files[i][lastIndex] == ':')
+	if (lastIndex >= 0 && files[i][lastIndex] == ':')
 	{
 	    struct DosList *dl = LockDosList(LDF_ALL | LDF_READ);
 	    
