@@ -158,7 +158,10 @@ int Do_RequestChoice(STRPTR   Title,
 
     BodyText = FilterBodyText(Body);
     if (!BodyText)
+    {
+        FreeVec(GadgetText);
         return RETURN_FAIL;
+    }
 
     /* Make sure we can open the requester on the specified screen.
      *
