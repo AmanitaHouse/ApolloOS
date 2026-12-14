@@ -275,7 +275,7 @@ int main(void)
             if (((error = setdate(args)) == RETURN_OK))
             {
                 if (args[ARG_VER] != NULL)
-                    printdate(args[ARG_VER]);
+                    error = printdate(args[ARG_VER]);
             }
         } 
         else
