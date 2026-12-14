@@ -71,9 +71,13 @@ int main(void)
     if (ra) {
 	if (Inhibit(dev, DOSTRUE) && Inhibit(dev, DOSFALSE))
 	    rc = RETURN_OK;
-	error = IoErr();
+	else
+	    error = IoErr();
 	FreeArgs(ra);
     }
-    PrintFault(error, "DiskChange");
+    else
+	error = IoErr();
+    if (error)
+	PrintFault(error, "DiskChange");
     return rc;
 }
