@@ -114,7 +114,7 @@ AROS_SHA(BOOL, ,HEAD,/S,NULL))
 
             UnLock(cur->lock);
 
-            FreeVec(BADDR(cur->next));
+            FreeVec(cur);
 
             cur = next;
         }
@@ -185,6 +185,8 @@ AROS_SHA(BOOL, ,HEAD,/S,NULL))
                 else
                 {
                     insertAfter = InsertPathEntry(insertAfter, names[idx], SysBase, DOSBase);
+                    if (insertAfter == NULL)
+                        return RETURN_ERROR;
                 }
             }
         }
@@ -344,7 +346,10 @@ IsDirectory(BPTR lock, APTR DOSBase)
     
         struct FileInfoBlock*
     fib = AllocDosObject(DOS_FIB, NULL);
-    
+
+    if (fib == NULL)
+        return FALSE;
+
     if (Examine(lock, fib))
     {
             LONG
@@ -385,8 +390,8 @@ IsDirectory(BPTR lock, APTR DOSBase)
             }
         }
 
-        FreeDosObject(DOS_FIB, fib);
     }
-    
+
+    FreeDosObject(DOS_FIB, fib);
     return(isDirectory);
 }
