@@ -1104,8 +1104,11 @@ int main(void)
             if (parsedPattern == NULL ||
                 ParsePatternNoCase(pattern, parsedPattern, length) == -1)
             {
+                error = parsedPattern ? IoErr() : ERROR_NO_FREE_STORE;
+                FreeVec(parsedPattern);
                 FreeVec(subpatternStr);
                 FreeArgs(rda);
+                PrintFault(error, "List");
 
                 return RETURN_FAIL;
             }
