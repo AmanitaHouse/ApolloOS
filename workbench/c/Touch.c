@@ -66,8 +66,9 @@ int main(void)
         if (SetFileDate((CONST_STRPTR)args[0], DateStamp(&ds))) {
             FreeArgs(rda);
             return RETURN_OK;
-        } else {
-            /* Attempt to create the file, if needed */
+        } else if (IoErr() == ERROR_OBJECT_NOT_FOUND) {
+            /* The file is absent. Create it. Any other failure leaves the
+               existing file alone: MODE_NEWFILE would replace its contents. */
             BPTR fh = Open((STRPTR)args[0], MODE_NEWFILE);
             if (fh) {
                 Close(fh);
