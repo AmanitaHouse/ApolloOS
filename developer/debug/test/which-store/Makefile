@@ -1,0 +1,16 @@
+# Host compilation of production workbench/c/Which.c.
+# This Makefile is not the ApolloOS build.
+
+CC ?= gcc
+SRC ?= ../../../../workbench/c/Which.c
+SAN ?= -fsanitize=address,undefined -fno-omit-frame-pointer -g
+CFLAGS := -std=c99 -Wall -Wextra -Wno-unused-parameter -Dmain=Which_main -Ihost-include $(SAN)
+
+.PHONY: run
+run: which-host
+	./which-host
+
+which-host: $(SRC) host_run.c host-include/host-prefix.h
+	$(CC) $(CFLAGS) -c -o which.o $(SRC)
+	$(CC) -std=c99 -Wall -Wextra -Ihost-include $(SAN) -c -o host_run.o host_run.c
+	$(CC) $(SAN) -o which-host which.o host_run.o
