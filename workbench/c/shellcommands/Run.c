@@ -165,6 +165,12 @@ AROS_SHAH(STRPTR, ,COMMAND,/F,NULL ,  "The program (resp. script) to run (argume
 	    return RETURN_FAIL;
         }
     }
+    else
+    {
+        Close(cis);
+        Close(cos);
+        Close(ces);
+    }
 
     if (cmdsize > 0)
         FreeMem(command, cmdsize);
