@@ -217,7 +217,7 @@ UWORD i;
          use_mbr      - flag to use MBR
          stage2_drive - the unit stage2 is located
 **************************************/
-void installStageFiles(struct Volume *volume, LONG use_mbr, UBYTE stage2_drive) {
+LONG installStageFiles(struct Volume *volume, LONG use_mbr, UBYTE stage2_drive) {
 char stagename[256];
 struct FileInfoBlock fib;
 BPTR fh, fh2;
@@ -300,10 +300,18 @@ STRPTR errstr=NULL;
 												volume->blockbuffer, 512, volume->writecommand
 											);
 										if (retval)
+										{
 											Printf("WriteError %lu\n", (long)retval);
+											error = ERROR_UNKNOWN;
+											errstr = "Write Error";
+										}
 									}
 									else
+									{
 										Printf("WriteErrro %lu\n", (long)retval);
+										error = ERROR_UNKNOWN;
+										errstr = "Write Error";
+									}
 								}
 								else
 									error = IoErr();
@@ -341,7 +349,11 @@ STRPTR errstr=NULL;
 		errstr = stagename;
 	}
 	if (error)
+	{
 		PrintFault(error, errstr);
+		return RETURN_FAIL;
+	}
+	return RETURN_OK;
 }
 
 void nsdCheck(struct Volume *volume) {
@@ -404,9 +416,15 @@ UBYTE i;
 ULONG error=0,retval;
 STRPTR errstr=NULL;
 
-	for (i=0;(drivename[i]) && (drivename[i]!=':');i++)
+	for (i=0; i < sizeof(dname) - 1 && drivename[i] && drivename[i] != ':'; i++)
 		dname[i]=drivename[i];
 	dname[i]=0;
+	if (drivename[i] && drivename[i] != ':')
+	{
+		error = ERROR_INVALID_COMPONENT_NAME;
+		PrintFault(error, NULL);
+		return 0;
+	}
 	dl = LockDosList(LDF_READ | LDF_DEVICES);
 	if (dl)
 	{
@@ -607,8 +625,8 @@ int rc = RETURN_OK;
 				removeBootCode(volume);
 			else if (myargs[2])
 				checkBootCode(volume);
-			else
-				installStageFiles(volume, myargs[4], volume->fssm->fssm_Unit);
+			else if (installStageFiles(volume, myargs[4], volume->fssm->fssm_Unit) != RETURN_OK)
+				rc = RETURN_FAIL;
 			uninitVolume(volume);
 		}
 		else
