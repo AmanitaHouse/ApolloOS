@@ -282,6 +282,7 @@ int doProtect(struct AnchorPath *ap, STRPTR file, LONG flags, BOOL flagsSet,
     LONG  indent = 0;
     int   i;			/* Loop variable */
     BOOL  success;
+    BOOL  failed = FALSE;
     ULONG match_count = 0;
 
     for (match = MatchFirst(file, ap);
@@ -308,6 +309,8 @@ int doProtect(struct AnchorPath *ap, STRPTR file, LONG flags, BOOL flagsSet,
 
 	success = setProtection(ap->ap_Buf, ap->ap_Info.fib_Protection, flags,
 			      flagsSet, add, sub);
+        if (!success)
+            failed = TRUE;
 
         if (!quiet)
         {
@@ -348,6 +351,8 @@ int doProtect(struct AnchorPath *ap, STRPTR file, LONG flags, BOOL flagsSet,
         PrintFault(IoErr(), NULL);
         retval = RETURN_ERROR;
     }
+    else if (failed)
+        retval = RETURN_ERROR;
 
     MatchEnd(ap);
 
