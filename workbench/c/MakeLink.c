@@ -110,8 +110,18 @@ int main(void)
                             }
                         }
                     }
+                    else
+                    {
+                        error = IoErr();
+                        PrintFault(error, "MakeLink");
+                    }
 
                     FreeDosObject(DOS_FIB, fib);
+                }
+                else
+                {
+                    error = ERROR_NO_FREE_STORE;
+                    PrintFault(error, "MakeLink");
                 }
 
                 UnLock(lock);
@@ -127,6 +137,11 @@ int main(void)
         {
             if(MakeLink((STRPTR)args[ARG_FROM], (SIPTR)args[ARG_TO], TRUE))
                 retval = RETURN_OK;
+            else
+            {
+                error = IoErr();
+                PrintFault(error, "MakeLink");
+            }
         }
     }
     else
