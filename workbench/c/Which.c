@@ -193,6 +193,12 @@ int main(void)
         
             FreeDosObject(DOS_FIB, fib);
         }
+        else
+        {
+            SetIoErr(ERROR_NO_FREE_STORE);
+            PrintFault(ERROR_NO_FREE_STORE, "Which");
+            error = RETURN_FAIL;
+        }
 
         FreeArgs(rda);
     }
