@@ -103,10 +103,10 @@ AROS_SHA(STRPTR, ,STRING,/F,NULL))
          */
         if (SHArg(NAME) != NULL && SHArg(STRING) == NULL)
         {
-            Success = GetVar(SHArg(NAME), &Buffer[0],
+            VarLength = GetVar(SHArg(NAME), &Buffer[0],
 		             BUFFER_SIZE, GVF_LOCAL_ONLY | LV_ALIAS);
 
-            if (Success == FALSE)
+            if (VarLength < 0)
             {
                 Return_Value = RETURN_WARN;
                 PrintFault(IoErr(), "Alias");
