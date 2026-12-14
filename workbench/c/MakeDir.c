@@ -206,6 +206,8 @@ BPTR CreateDirAll(STRPTR name)
                     /* Make sure it's a directory */
                     if (!(res = Examine(l, fib)) || fib->fib_DirEntryType < 0)
                     {
+                        if (!res && error == 0)
+                            error = IoErr();
                         UnLock(l);
                         if (res)
                         {
@@ -220,6 +222,8 @@ BPTR CreateDirAll(STRPTR name)
 
             if (!l)
             {
+                if (error == 0)
+                    error = IoErr();
                 break;
             }
 
