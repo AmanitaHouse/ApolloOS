@@ -15,6 +15,7 @@ typedef void *BPTR;
 #define NULL ((void *)0)
 #define RETURN_OK 0
 #define RETURN_FAIL 20
+#define MODE_READWRITE 1004
 #define MODE_NEWFILE 1006
 #define ERROR_OBJECT_NOT_FOUND 205
 #define ERROR_WRITE_PROTECTED 223
