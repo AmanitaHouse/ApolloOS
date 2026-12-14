@@ -190,10 +190,11 @@ struct sorted_data * sort(UBYTE * data,
     while (pos < data_len && data[pos] != 0x0a)
       pos++;
 
-    if (data[pos] == 0x0a || pos == data_len)
+    /* A final line may have no newline. Do not read data[data_len]. */
+    if (pos < data_len && data[pos] == 0x0a)
       len = pos++ - begin;
     else
-      len = ++pos - begin;
+      len = pos - begin;
 
     cur = AllocMem(sizeof(struct sorted_data), MEMF_ANY|MEMF_CLEAR);
       

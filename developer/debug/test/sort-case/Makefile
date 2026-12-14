@@ -3,7 +3,8 @@
 
 CC ?= gcc
 SRC ?= ../../../../workbench/c/Sort.c
-CFLAGS := -std=c99 -Wall -Wextra -Wno-unused-parameter -Dmain=Sort_main -Ihost-include
+SAN ?= -fsanitize=address,undefined -fno-omit-frame-pointer -g
+CFLAGS := -std=c99 -Wall -Wextra -Wno-unused-parameter -Dmain=Sort_main -Ihost-include $(SAN)
 
 .PHONY: run
 run: sort-host
@@ -11,5 +12,5 @@ run: sort-host
 
 sort-host: $(SRC) host_run.c host-include/host-prefix.h
 	$(CC) $(CFLAGS) -c -o sort.o $(SRC)
-	$(CC) -std=c99 -Wall -Wextra -Ihost-include -c -o host_run.o host_run.c
-	$(CC) -o sort-host sort.o host_run.o
+	$(CC) -std=c99 -Wall -Wextra -Ihost-include $(SAN) -c -o host_run.o host_run.c
+	$(CC) $(SAN) -o sort-host sort.o host_run.o

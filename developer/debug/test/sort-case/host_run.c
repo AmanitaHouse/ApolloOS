@@ -186,6 +186,7 @@ static const struct trial tests[] = {
     {"case-upper-first", "banana\nBanana\n", 1, NULL, "Banana\nbanana\n"},
     {"case-letter", "b\nB\n", 1, NULL, "B\nb\n"},
     {"nocase-order", "b\na\n", 0, NULL, "a\nb\n"},
+    {"unterminated-final", "b\na", 0, NULL, "a\nb\n"},
 };
 
 int main(void)
@@ -202,6 +203,8 @@ int main(void)
         captured_len = 0;
         captured[0] = 0;
         ioerr = 0;
+        printf("run %s\n", tests[i].name);
+        fflush(stdout);
         rc = Sort_main();
         if (rc != 0 || strcmp(captured, tests[i].expect) != 0) {
             printf("FAIL %s case=%d col=%s rc=%d output=%s expect=%s\n",
