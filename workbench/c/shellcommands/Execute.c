@@ -256,9 +256,14 @@ AROS_SHA(STRPTR, ,ARGUMENTS, /F, NULL))
             SelectInput(BNULL);
         } else {
             VFPrintf(ces, "EXECUTE: Can't inject command line\n", NULL);
+            if (extraargs)
+                FreeVec(extraargs);
             return RETURN_FAIL;
         }
     }
+
+    if (extraargs)
+        FreeVec(extraargs);
 
     return RETURN_OK;
 
