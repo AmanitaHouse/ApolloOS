@@ -93,7 +93,7 @@
 ULONG ComputeKBytes(ULONG a, ULONG b);
 void FmtProcedure(struct Hook *hook, char a, struct Locale *locale);
 ULONG ExtUDivMod32(ULONG a, ULONG b, ULONG *mod);
-void doInfo();
+int doInfo(void);
 
 
 const TEXT VersionStr[] = "$VER: Info 41.2 (26.05.2012)";
@@ -198,6 +198,7 @@ int __nocommandline;
 
 int main(void)
 {
+    int result;
     static struct TagItem loctags[] = { { OC_Version, 1 },
                                                 { TAG_END   , 0 } };
     cat = OpenCatalogA(NULL, "info_com.catalog", loctags);
@@ -205,12 +206,12 @@ int main(void)
 
     D(bug("Calling doInfo()\n"));
 
-    doInfo();
+    result = doInfo();
 
     CloseLocale(loc);
     CloseCatalog(cat);
 
-    return RETURN_OK;  /* TODO: Fix this */
+    return result;
 }
 
 
@@ -537,12 +538,13 @@ enum
 };
 
 
-void doInfo()
+int doInfo(void)
 {
     struct RDArgs       *rdargs;
     struct Process      *proc;
     struct Window       *win;
     struct InfoDosNode  *idn;
+    int                  result = RETURN_OK;
     
     struct InfoData *id = AllocVec(sizeof(struct InfoData), MEMF_ANY);
     
@@ -557,7 +559,7 @@ void doInfo()
     if(id == NULL)
     {
         PrintFault(ERROR_NO_FREE_STORE, NULL);
-        return;
+        return RETURN_FAIL;
     }
 
     Pool = CreatePool(MEMF_ANY, 1024, 1024);
@@ -565,7 +567,8 @@ void doInfo()
     if(Pool == NULL)
     {
         PrintFault(ERROR_NO_FREE_STORE, NULL);
-        return;  /* ??? */
+        FreeVec(id);
+        return RETURN_FAIL;
     }
 
     D(bug("Calling ReadArgs()\n"));
@@ -573,6 +576,13 @@ void doInfo()
     /* read arguments */
     rdargs = ReadArgs("DISKS/S,VOLS=VOLUMES/S,ALL/S,BLOCKS/S,DEVICES/M",
                       args, NULL);
+
+    if(rdargs == NULL)
+    {
+        PrintFault(IoErr(), NULL);
+        result = RETURN_FAIL;
+        goto end;
+    }
     
     if(rdargs != NULL)
     {
@@ -873,6 +883,7 @@ void doInfo()
         else
         {
             PrintFault( ERROR_NO_FREE_STORE, NULL);
+            result = RETURN_FAIL;
         }
 
         /* reset window pointer of our process */
@@ -886,6 +897,7 @@ void doInfo()
  end: /* free allocated memory */
     FreeVec(id);
     DeletePool(Pool);
+    return result;
 }
 
 
