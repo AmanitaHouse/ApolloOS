@@ -87,6 +87,10 @@ int compare(struct sorted_data * sd1,
             BOOL case_on)
 {
   ULONG len = MIN(sd1->len, sd2->len);
+  /* Both lines extend past the column. Compare only the bytes
+     that exist in the shorter line; a longer count reads the
+     newline or the following line. */
+  ULONG span = (len > col) ? len - col : 0;
  
   /* FIXME:  It seems like StrnCmp of locale does not work. */
 #if 1
@@ -94,19 +98,22 @@ int compare(struct sorted_data * sd1,
   
   if (case_on)
   {
-    int i = col;
+    /* Walk one character at a time from the selected column.
+       The previous index was col+i with i starting at col, and
+       StrnCmp was always given the first column character. */
+    ULONG i = col;
     
-    while (i < len)
+    while (i < col + span)
     {
       BOOL a,b;
-      a = IsUpper(locale,(ULONG)*(sd1->data+col+i));
-      b = IsUpper(locale,(ULONG)*(sd2->data+col+i));
+      a = IsUpper(locale,(ULONG)*(sd1->data+i));
+      b = IsUpper(locale,(ULONG)*(sd2->data+i));
       
       if (a == b)
       {
         if (0 != (retval = StrnCmp(locale,
-                           sd1->data+col,
-                           sd2->data+col,
+                           sd1->data+i,
+                           sd2->data+i,
                            1,
                            SC_COLLATE2)))
           break;
@@ -120,22 +127,21 @@ int compare(struct sorted_data * sd1,
       i++;
     }
   }
-  else
+  else if (span != 0)
   {
-
     retval=StrnCmp(locale,
                    sd1->data+col,
                    sd2->data+col,
-                   len,
-                   SC_COLLATE2);  
+                   (LONG)span,
+                   SC_COLLATE2);
+  }
 
-    if (0 == retval)
-    {
-      if (sd1->len < sd2->len)
-        retval = -100;
-      else
-        retval = +100;
-    }
+  if (0 == retval)
+  {
+    if (sd1->len < sd2->len)
+      retval = -100;
+    else
+      retval = +100;
   }
   
   return retval;
@@ -187,10 +193,11 @@ struct sorted_data * sort(UBYTE * data,
     while (pos < data_len && data[pos] != 0x0a)
       pos++;
 
-    if (data[pos] == 0x0a || pos == data_len)
+    /* A final line may have no newline. Do not read data[data_len]. */
+    if (pos < data_len && data[pos] == 0x0a)
       len = pos++ - begin;
     else
-      len = ++pos - begin;
+      len = pos - begin;
 
     cur = AllocMem(sizeof(struct sorted_data), MEMF_ANY|MEMF_CLEAR);
       
@@ -284,7 +291,10 @@ LONG write_data(struct sorted_data * start, BPTR file_out)
     if (write)
     {
       count = Write(file_out, start->data, start->len);
-      if (count != -1 && start->data[start->len-1] != 0x0a)
+      /* A blank line has length zero. len-1 would read the byte
+         before that line. */
+      if (count != -1 &&
+          (start->len == 0 || start->data[start->len - 1] != 0x0a))
         count = Write(file_out, "\n", 1);
       if (count == -1)
       {
