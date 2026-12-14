@@ -446,24 +446,29 @@ int main (void)
 			    continue;
 			}
 
-			for (error = MatchFirst(*names, &apath.apath);
-			     !error;
-			     error = MatchNext(&apath.apath))
+			/* The name opened. A read, write or break error is not a
+			   failed open, and MatchFirst would type the file again. */
+			if (numfiles == 0)
 			{
+			    for (error = MatchFirst(*names, &apath.apath);
+				 !error;
+				 error = MatchNext(&apath.apath))
+			    {
 				error = processfile(apath.apath.ap_Buf, in, out, args, &numfiles);
 				if (error)
 					break;
-			}
-			MatchEnd(&apath.apath);
+			    }
+			    MatchEnd(&apath.apath);
 
-			if (numfiles == 0 && error == ERROR_NO_MORE_ENTRIES)
-			{
+			    if (numfiles == 0 && error == ERROR_NO_MORE_ENTRIES)
+			    {
 				error = -1;
+			    }
 			}
 
 			if (error && error != ERROR_NO_MORE_ENTRIES)
 			{
-				if (*names && error != ERROR_BREAK)
+				if (*names && numfiles == 0 && error != ERROR_BREAK)
 				{
 					Printf("TYPE: can't open %s\n", (IPTR) *names);
 				}
